@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import jsIcon from '$lib/assets/jsIcon.png';
-	import reactSvg from './react.svg';
 </script>
 <div class="links-container">
 	<h2 class="links-title">Test your knowledge</h2>
@@ -13,9 +12,9 @@
 			</a>
 		</li>
 		<li class="link-item">
-			<a data-sveltekit-preload-data="tap" class="link-card" href={resolve('/react')}>
-				<img class="link-icon" src={reactSvg} alt="React" style="width: 2rem; height: 2rem;" />
-				<span class="link-text">React</span>
+			<a data-sveltekit-preload-data="tap" class="link-card" href={resolve('/js/skills')}>
+				<span class="link-icon skill-icon">✦</span>
+				<span class="link-text">Javascript skill tree</span>
 			</a>
 		</li>
 	</ul>
@@ -78,6 +77,17 @@
 	.link-icon {
 		font-size: 1.5rem;
 		flex-shrink: 0;
+	}
+
+	.skill-icon {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 4px;
+		background: #0b1226;
+		color: #ffd98a;
+		font-size: 1.1rem;
 	}
 
 	.link-text {
