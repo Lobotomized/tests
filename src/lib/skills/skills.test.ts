@@ -80,18 +80,25 @@ describe('progress', () => {
 	});
 	afterEach(() => vi.unstubAllGlobals());
 
-	it('passes at exactly 95%', () => {
-		expect(isPass(19, 20)).toBe(true);
-		expect(isPass(18, 20)).toBe(false);
+	it('passes at exactly 85%', () => {
+		expect(isPass(17, 20)).toBe(true);
+		expect(isPass(16, 20)).toBe(false);
+		expect(isPass(22, 25)).toBe(true);
+		expect(isPass(21, 25)).toBe(false);
 		expect(isPass(0, 0)).toBe(false);
 	});
 
 	it('keeps a skill covered, with its best score, after a worse attempt', () => {
-		recordResult('jsThis', 19, 20);
+		recordResult('jsThis', 17, 20);
 		recordResult('jsThis', 5, 20);
-		expect(readProgress().jsThis).toEqual({ best: 95, covered: true });
-		recordResult('jsScope', 18, 20);
-		expect(readProgress().jsScope).toEqual({ best: 90, covered: false });
+		expect(readProgress().jsThis).toEqual({ best: 85, covered: true });
+		recordResult('jsScope', 16, 20);
+		expect(readProgress().jsScope).toEqual({ best: 80, covered: false });
+	});
+
+	it('covers a skill whose saved score passes the current mark', () => {
+		localStorage.setItem('skillProgress', '{"jsThis":{"best":90,"covered":false}}');
+		expect(readProgress().jsThis).toEqual({ best: 90, covered: true });
 	});
 
 	it('ignores unreadable saved progress', () => {

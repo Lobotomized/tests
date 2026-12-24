@@ -1,4 +1,4 @@
-export const PASS_PERCENT = 95;
+export const PASS_PERCENT = 85;
 const STORAGE_KEY = 'skillProgress';
 
 export type SkillProgress = {
@@ -15,7 +15,14 @@ export function isPass(score: number, total: number) {
 export function readProgress(): Progress {
 	try {
 		const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-		return stored && typeof stored === 'object' ? stored : {};
+		if (!stored || typeof stored !== 'object') return {};
+		// Scores saved under an earlier, higher pass mark count too.
+		return Object.fromEntries(
+			Object.entries(stored as Progress).map(([topic, { best, covered }]) => [
+				topic,
+				{ best, covered: covered || best >= PASS_PERCENT }
+			])
+		);
 	} catch {
 		return {};
 	}
