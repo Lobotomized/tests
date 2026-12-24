@@ -4,6 +4,7 @@ export const topics: Record<string, string> = {
     jsThis: 'Javascript "this" keyword',
     jsScope: 'Javascript Scope, Closures and Hoisting',
     jsExpressions: 'Javascript Expressions',
+    jsMaster: 'Master Javascript',
     jsMixed: 'Random questions from all of JS',
     reactTest: 'React Order of Execution'
 }

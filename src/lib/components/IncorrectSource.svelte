@@ -26,6 +26,7 @@
                         <iframe
                             src={toYouTubeEmbed(src.source.url)}
                             title={src.source.title}
+                            loading="lazy"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture web-share"
                             allowfullscreen
                         ></iframe>
