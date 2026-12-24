@@ -7,9 +7,11 @@
 
 	import { onMount } from 'svelte';
 	import { topics } from '../topics.js';
+	import IncorrectSource from '$lib/components/IncorrectSource.svelte';
 	import IncorrectSources from '$lib/components/IncorrectSources.svelte';
-	import { getSkill } from '$lib/skills/tree';
-	import { PASS_PERCENT, isPass, recordResult } from '$lib/skills/progress';
+	import { getOtherMaterials } from '$lib/quiz/materials';
+	import { getMissingSkills, getSkill, type Skill } from '$lib/skills/tree';
+	import { PASS_PERCENT, isPass, readProgress, recordResult } from '$lib/skills/progress';
 
 	let { data } = $props();
 	// svelte-ignore state_referenced_locally
@@ -22,6 +24,11 @@
 		const skill = data.isFullTest ? getSkill(topic) : undefined;
 	let submitted = $state(false);
 	let result = $state<GradeResult | null>(null);
+	// The rest of the skill's materials, shown after the test below the ones for the mistakes.
+	const otherMaterials = $derived(
+		data.fromSkillTree && result ? getOtherMaterials(data.questions, result.correct) : []
+	);
+	let missingSkills = $state<Skill[]>([]);
 
 	let loading = $state(true);
 	let error = $state<string | null>(null);
@@ -29,6 +36,7 @@
 	const isInSummary = $derived(currentIndex >= questions.length - 1);
 		
 	onMount(() => {
+		if (skill) missingSkills = getMissingSkills(skill, readProgress());
 		loading = false;
 	});
 
@@ -52,7 +60,8 @@
 		if (res.ok) {
 			result = await res.json();
 			incorrectSources = result?.sources || [];
-			if (skill && result) recordResult(topic, result.score, result.total);
+			// A locked skill can still be practised from the menu, but it can't be covered yet.
+			if (skill && result && missingSkills.length === 0) recordResult(topic, result.score, result.total);
 		} else {
 			error = 'Failed to grade quiz';
 		}
@@ -89,8 +98,22 @@
 		</div>
 		<p class="load-text">Loading questions…</p>
 	</main>
+{:else if skill && data.fromSkillTree && missingSkills.length > 0}
+	<main class="fullscreen container">
+		<h1>{skill.name} is locked</h1>
+		<p class="subtitle">Score {PASS_PERCENT}% on these tests to open it:</p>
+		<ul class="missing">
+			{#each missingSkills as missing (missing.topic)}
+				<li>{missing.name}</li>
+			{/each}
+		</ul>
+		<a class="back" href={resolve('/js/skills')}>← Skill tree</a>
+	</main>
 {:else}
 	<main class="fullscreen container">
+		{#if data.fromSkillTree}
+			<a class="back" href={resolve('/js/skills')}>← Skill tree</a>
+		{/if}
 		{#if currentIndex < questions.length}
 			<h1>{topics[topic]}</h1>
 			<p class="subtitle">Question {currentIndex + 1} of {questions.length}</p>
@@ -123,6 +146,14 @@
 		{:else}
 			{#if result}
 				<IncorrectSources goToQuestion={goToQuestion} result={result} incorrectSources={result.sources || []} />
+				{#if otherMaterials.length > 0}
+					<section class="materials">
+						<h2>{result.sources.length > 0 ? 'More materials' : 'Materials'} for this skill</h2>
+						{#each otherMaterials as source, i (i)}
+							<IncorrectSource src={{ source, indices: [] }} />
+						{/each}
+					</section>
+				{/if}
 			{/if}
 		{/if}
 		<div class="actions">
@@ -137,7 +168,7 @@
 			{:else}
 					{#if  currentIndex > questions.length-1}
 						<button onclick={checkMistakes} disabled={currentIndex === 0}>Go back to check your mistakes</button>
-						<a href={resolve('/')}>Do one more test</a>
+						<a href={resolve(data.fromSkillTree ? '/js/skills' : '/')}>Do one more test</a>
 					{:else}
 						<button onclick={prevQuestion} disabled={currentIndex === 0}>Previous</button>
 					{/if}
@@ -318,6 +349,27 @@
 	}
 	.summary h2 {
 		margin-bottom: 0.25rem;
+	}
+	.back {
+		align-self: flex-start;
+		margin-bottom: 1rem;
+		background: transparent;
+		padding-left: 0;
+		color: var(--ok);
+	}
+	.back:hover:not(:disabled) {
+		box-shadow: none;
+		text-decoration: underline;
+	}
+	.missing {
+		margin-bottom: 1rem;
+		padding-left: 1.25rem;
+		list-style: disc;
+	}
+	.materials h2 {
+		margin: 1rem 0 0.25rem;
+		font-size: 1.25rem;
+		font-weight: 600;
 	}
 	.skill-result {
 		margin: 0.5rem 0 1rem;

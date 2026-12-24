@@ -1,24 +1,33 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { RING_RADII, jsSkills, placeSkills } from '$lib/skills/tree';
+	import {
+		RING_RADII,
+		getLinks,
+		getMissingSkills,
+		jsSkills,
+		placeSkills,
+		type Skill
+	} from '$lib/skills/tree';
 	import { PASS_PERCENT, readProgress, type Progress } from '$lib/skills/progress';
 
 	const skills = placeSkills(jsSkills);
-	const links = skills
-		.filter((skill) => skill.parent)
-		.map((skill) => ({ from: skills.find((s) => s.topic === skill.parent)!, to: skill }));
+	const links = getLinks(skills);
 	const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
 
 	let progress = $state<Progress>({});
-	const coveredCount = $derived(skills.filter((s) => progress[s.topic]?.covered).length);
 
 	onMount(() => {
 		progress = readProgress();
 	});
 
-	function status(topic: string) {
-		const saved = progress[topic];
+	function status(skill: Skill, missing: Skill[]) {
+		const saved = progress[skill.topic];
+		if (skill.master && missing.length > 0) {
+			const others = skills.length - 1;
+			return `Locked: ${others - missing.length}/${others}`;
+		}
+		if (missing.length > 0) return `Locked: cover ${missing.map((m) => m.name).join(', ')} first`;
 		if (saved?.covered) return 'Covered';
 		return saved ? `Best ${saved.best}%` : 'Not covered';
 	}
@@ -30,7 +39,7 @@
 	<a class="back" href={resolve('/')}>← Back</a>
 	<h1>Javascript</h1>
 	<p class="intro">
-		Open a star to study it. Score {PASS_PERCENT}% on its test and it lights up.
+		Open a star to take its test. Score {PASS_PERCENT}% and it lights up.
 	</p>
 
 	<div class="tree">
@@ -56,10 +65,10 @@
 					transform="rotate({angle} 50 50)"
 				/>
 			{/each}
-			{#each links as { from, to } (to.topic)}
+			{#each links as { from, to } (from.topic + to.topic)}
 				<line
 					class="link"
-					class:lit={progress[from.topic]?.covered && progress[to.topic]?.covered}
+					class:lit={progress[from.topic]?.covered}
 					x1={from.x}
 					y1={from.y}
 					x2={to.x}
@@ -68,25 +77,31 @@
 			{/each}
 		</svg>
 
-		<p class="core"><strong>{coveredCount}/{skills.length}</strong> covered</p>
-
 		{#each skills as skill (skill.topic)}
+			{@const missing = getMissingSkills(skill, progress)}
+			{@const locked = missing.length > 0}
+			<!-- A locked skill gets no address. -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
 				class="skill"
-				class:covered={progress[skill.topic]?.covered}
-				class:above={!skill.parent && skill.y < 50}
-				class:right={!skill.parent && skill.x > 50}
+				class:locked
+				class:master={skill.master}
+				class:covered={!locked && progress[skill.topic]?.covered}
+				class:above={skill.master || (!skill.parent && skill.y < 50)}
+				class:right={!skill.parent && !skill.master && skill.x > 50}
 				class:beside={skill.parent}
 				style:left="{skill.x}%"
 				style:top="{skill.y}%"
-				href={resolve('/js/skills/[skill]', { skill: skill.topic })}
+				aria-disabled={locked}
+				href={locked ? undefined : `${resolve('/[topic]', { topic: skill.topic })}?from=skills`}
 			>
 				<span class="star"></span>
 				<span class="label">
 					{skill.name}
-					<small>{status(skill.topic)}</small>
+					<small>{status(skill, missing)}</small>
 				</span>
 			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/each}
 	</div>
 </main>
@@ -161,23 +176,6 @@
 		stroke: #ffd98a;
 		stroke-opacity: 1;
 		filter: drop-shadow(0 0 1px #ffb84d);
-	}
-
-	.core {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		transform: translate(-50%, -50%);
-		font-size: 0.75rem;
-		line-height: 1.3;
-		color: #a9b8d6;
-	}
-
-	.core strong {
-		display: block;
-		font-size: 1.25rem;
-		font-weight: 500;
-		color: #f1f5ff;
 	}
 
 	.skill {
@@ -270,6 +268,35 @@
 		left: 80%;
 		transform: none;
 		text-align: left;
+	}
+
+	.beside .label small {
+		width: 6.25rem;
+		white-space: normal;
+	}
+
+	.master .star {
+		width: 24px;
+		height: 24px;
+	}
+
+	/* Clear of the lines that meet in the center. */
+	.master .label {
+		bottom: calc(100% + 14px);
+		transform: translateX(-50%);
+	}
+
+	.locked .star {
+		border-style: dashed;
+		border-color: #8795b5;
+	}
+
+	.locked .label {
+		color: #a9b8d6;
+	}
+
+	.locked:hover .star {
+		transform: none;
 	}
 
 	.label small {

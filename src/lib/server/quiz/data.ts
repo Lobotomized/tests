@@ -31,6 +31,16 @@ export function getMixedJsQuestionsFull(){
 	return getMixedJsQuestions(5);
 }
 
+/** 25 random questions out of all the JS ones. */
+export function getMasterJsQuestions(): QuestionFull[] {
+	const pool = [jsAsync, jsInheritance, jsScope, jsThis, jsExpressions].flat();
+	for (let i = pool.length - 1; i > 0; i--) {
+		const j = Math.floor(Math.random() * (i + 1));
+		[pool[i], pool[j]] = [pool[j], pool[i]];
+	}
+	return pool.slice(0, 25);
+}
+
 export function getMixedJsQuestions(questionsPerCategory:number) {
 	const getRandom = (arr: QuestionFull[], n: number) => {
 		const shuffled = [...arr].sort(() => 0.5 - Math.random());
