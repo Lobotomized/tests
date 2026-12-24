@@ -10,10 +10,20 @@
 		type Skill
 	} from '$lib/skills/tree';
 	import { PASS_PERCENT, readProgress, type Progress } from '$lib/skills/progress';
+	import { burstOfSparks, ringOfSparks, trailOfSparks, type Spark } from '$lib/skills/sparks';
 
 	const skills = placeSkills(jsSkills);
 	const links = getLinks(skills);
-	const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
+	const rings = RING_RADII.map((radius, i) => ({ radius, sparks: ringOfSparks(radius, 11 + i) }));
+	const trails = links.map(({ from, to }, i) => ({
+		from,
+		to,
+		sparks: trailOfSparks(from, to, 101 + i)
+	}));
+	const bursts = skills.map((skill, i) => ({
+		topic: skill.topic,
+		sparks: burstOfSparks(skill, skill.master ? 9 : 6, 201 + i)
+	}));
 
 	let progress = $state<Progress>({});
 
@@ -33,47 +43,42 @@
 	}
 </script>
 
+{#snippet dabs(sparks: Spark[])}
+	{#each sparks as spark, i (i)}
+		<ellipse
+			class={spark.tone}
+			rx={spark.rx}
+			ry={spark.ry}
+			opacity={spark.opacity}
+			transform="translate({spark.x} {spark.y}) rotate({spark.turn})"
+		/>
+	{/each}
+{/snippet}
+
 <svelte:head><title>Javascript skill tree</title></svelte:head>
 
 <main>
 	<a class="back" href={resolve('/')}>← Back</a>
 	<h1>Javascript</h1>
 	<p class="intro">
-		Open a star to take its test. Score {PASS_PERCENT}% and it lights up.
+		Open a spark to take its test. Score {PASS_PERCENT}% and it lights up.
 	</p>
 
 	<div class="tree">
 		<svg viewBox="0 0 100 100" aria-hidden="true">
-			<defs>
-				<radialGradient id="core">
-					<stop offset="0" stop-color="#9db8f2" stop-opacity="0.35" />
-					<stop offset="1" stop-color="#9db8f2" stop-opacity="0" />
-				</radialGradient>
-			</defs>
-			<circle cx="50" cy="50" r="20" fill="url(#core)" />
-			{#each RING_RADII as radius (radius)}
+			{#each rings as { radius, sparks } (radius)}
 				<circle class="ring" cx="50" cy="50" r={radius} />
+				<g class="faint">{@render dabs(sparks)}</g>
 			{/each}
-			<circle class="ring" cx="50" cy="50" r="9" />
-			{#each ticks as angle (angle)}
-				<line
-					class="tick"
-					x1="50"
-					x2="50"
-					y1={50 - RING_RADII[0] - 0.6}
-					y2={50 - RING_RADII[0] - (angle % 45 === 0 ? 2.4 : 1.4)}
-					transform="rotate({angle} 50 50)"
-				/>
+			{#each trails as { from, to, sparks } (from.topic + to.topic)}
+				{@const lit = progress[from.topic]?.covered}
+				<line class="link" class:lit x1={from.x} y1={from.y} x2={to.x} y2={to.y} />
+				<g class:unlit={!lit}>{@render dabs(sparks)}</g>
 			{/each}
-			{#each links as { from, to } (from.topic + to.topic)}
-				<line
-					class="link"
-					class:lit={progress[from.topic]?.covered}
-					x1={from.x}
-					y1={from.y}
-					x2={to.x}
-					y2={to.y}
-				/>
+			{#each bursts as { topic, sparks } (topic)}
+				{#if progress[topic]?.covered}
+					<g>{@render dabs(sparks)}</g>
+				{/if}
 			{/each}
 		</svg>
 
@@ -108,6 +113,10 @@
 
 <style>
 	main {
+		--serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+		--muted: #c9cbb4;
+		--gold: #f0b548;
+		--ember: #dd6a2b;
 		max-width: 780px;
 		margin: 0 auto;
 		padding: 1.5rem 1rem 3rem;
@@ -118,7 +127,7 @@
 		display: block;
 		width: fit-content;
 		padding: 0.5rem 0;
-		color: #a9b8d6;
+		color: var(--muted);
 	}
 
 	.back:hover {
@@ -126,18 +135,15 @@
 	}
 
 	h1 {
-		font-family: Futura, Jost, 'Century Gothic', 'Trebuchet MS', sans-serif;
-		font-size: clamp(1.75rem, 6vw, 2.75rem);
-		letter-spacing: 0.22em;
-		/* Balances the space after the last letter. */
-		padding-left: 0.22em;
-		text-transform: uppercase;
-		color: #f1f5ff;
+		font-family: var(--serif);
+		font-size: clamp(2.5rem, 8vw, 4rem);
+		line-height: 1.1;
+		color: #f6efd8;
 	}
 
 	.intro {
 		margin-top: 0.25rem;
-		color: #a9b8d6;
+		color: var(--muted);
 	}
 
 	.tree {
@@ -153,29 +159,47 @@
 		height: 100%;
 	}
 
-	.ring {
-		fill: none;
-		stroke: #8fa9dc;
-		stroke-opacity: 0.28;
-		stroke-width: 0.18;
+	.gold {
+		fill: var(--gold);
 	}
 
-	.tick {
-		stroke: #8fa9dc;
-		stroke-opacity: 0.4;
-		stroke-width: 0.18;
+	.ember {
+		fill: var(--ember);
+	}
+
+	.pale {
+		fill: #e6e6b8;
+	}
+
+	.ring {
+		fill: none;
+		stroke: #b9c4a4;
+		stroke-opacity: 0.22;
+		stroke-width: 0.15;
+	}
+
+	.faint {
+		opacity: 0.5;
+	}
+
+	/* A trail nobody has lit yet is only smoke. */
+	.unlit {
+		opacity: 0.45;
+	}
+
+	.unlit ellipse {
+		fill: #aeb9a0;
 	}
 
 	.link {
-		stroke: #a9c1f5;
-		stroke-opacity: 0.75;
-		stroke-width: 0.4;
+		stroke: #b9c4a4;
+		stroke-opacity: 0.45;
+		stroke-width: 0.2;
 	}
 
 	.link.lit {
-		stroke: #ffd98a;
-		stroke-opacity: 1;
-		filter: drop-shadow(0 0 1px #ffb84d);
+		stroke: var(--gold);
+		stroke-opacity: 0.6;
 	}
 
 	.skill {
@@ -186,7 +210,7 @@
 		display: grid;
 		place-items: center;
 		border-radius: 50%;
-		color: #dbe4f5;
+		color: #efe8d2;
 	}
 
 	.skill:focus-visible {
@@ -194,12 +218,12 @@
 	}
 
 	.star {
-		position: relative;
-		width: 16px;
-		height: 16px;
-		border-radius: 50%;
-		border: 2px solid #a9c1f5;
-		background: #17223f;
+		width: 18px;
+		height: 18px;
+		/* Uneven, like a dab of a brush. */
+		border-radius: 52% 48% 55% 45% / 48% 56% 44% 52%;
+		border: 2px solid #d5dcc0;
+		background: #1a2a20;
 		transition: transform 0.2s ease;
 	}
 
@@ -208,36 +232,19 @@
 	}
 
 	.covered .star {
-		border-color: #fff6df;
-		background: #fff6df;
+		border-color: var(--gold);
+		background: #fff3cf;
 		box-shadow:
-			0 0 8px 3px #ffe2a3,
-			0 0 28px 10px rgba(255, 176, 60, 0.65);
+			0 0 10px 3px var(--gold),
+			0 0 34px 12px rgba(221, 106, 43, 0.6);
 		animation: glow 3s ease-in-out infinite;
-	}
-
-	/* The four-pointed flare of a lit star. */
-	.covered .star::before,
-	.covered .star::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 64px;
-		height: 2px;
-		margin: -1px 0 0 -32px;
-		background: linear-gradient(90deg, transparent, #fff1cc, transparent);
-	}
-
-	.covered .star::after {
-		transform: rotate(90deg);
 	}
 
 	@keyframes glow {
 		50% {
 			box-shadow:
-				0 0 11px 4px #ffe2a3,
-				0 0 42px 16px rgba(255, 176, 60, 0.75);
+				0 0 13px 5px var(--gold),
+				0 0 48px 18px rgba(221, 106, 43, 0.7);
 		}
 	}
 
@@ -249,8 +256,12 @@
 		/* Leans outward, away from the ring. */
 		transform: translateX(-75%);
 		white-space: nowrap;
-		font-size: clamp(0.875rem, 2.4vw, 1.1rem);
+		font-size: clamp(1rem, 2.6vw, 1.3rem);
 		line-height: 1.25;
+		font-family: var(--serif);
+		text-shadow:
+			0 0 6px #0c150f,
+			0 0 14px #0c150f;
 	}
 
 	.above .label {
@@ -276,8 +287,8 @@
 	}
 
 	.master .star {
-		width: 24px;
-		height: 24px;
+		width: 28px;
+		height: 28px;
 	}
 
 	/* Clear of the lines that meet in the center. */
@@ -288,11 +299,11 @@
 
 	.locked .star {
 		border-style: dashed;
-		border-color: #8795b5;
+		border-color: #98a58c;
 	}
 
 	.locked .label {
-		color: #a9b8d6;
+		color: var(--muted);
 	}
 
 	.locked:hover .star {
@@ -301,13 +312,14 @@
 
 	.label small {
 		display: block;
+		font-family: ui-sans-serif, system-ui, sans-serif;
 		font-size: 0.75rem;
-		color: #a9b8d6;
+		color: var(--muted);
 	}
 
 	.covered .label,
 	.covered .label small {
-		color: #ffdf9e;
+		color: #ffd98a;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
