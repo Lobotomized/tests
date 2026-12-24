@@ -7,3 +7,6 @@ export const topics: Record<string, string> = {
     jsMixed: 'Random questions from all of JS',
     reactTest: 'React Order of Execution'
 }
+
+/** Topics that are switched off for visitors. Their questions stay in the code. */
+export const hiddenTopics = new Set(['reactTest']);

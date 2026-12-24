@@ -1,5 +1,7 @@
 import { getQuestions } from '$lib/server/quiz/data';
 import mixedTopics from '$lib/quiz/mixedTopics'
+import { error } from '@sveltejs/kit';
+import { hiddenTopics } from '../topics';
 
 function getRandomSubset<T>(arr: T[], size: number): T[] {
 	if (size >= arr.length) return [...arr];
@@ -15,7 +17,10 @@ function getRandomSubset<T>(arr: T[], size: number): T[] {
 export function load({ params, url }: { params: { topic: string }; url: URL }) {
 	const topic = params.topic || '';
 	const questionsNumber = Number(url.searchParams.get('questionsNumber')) || 20;
+	if (hiddenTopics.has(topic)) error(404, 'Test not found');
 	let arrToPick = mixedTopics[topic] ? mixedTopics[topic]() : getQuestions(topic)
+	if (!arrToPick) error(404, 'Test not found');
+	const topicSize = arrToPick.length;
 	if(questionsNumber){
 		arrToPick = getRandomSubset(arrToPick,questionsNumber)
 	}
@@ -23,6 +28,8 @@ export function load({ params, url }: { params: { topic: string }; url: URL }) {
 	return {
 		questions: arrToPick,
 		topic,
+		// Only a test with every question of one topic can cover a skill.
+		isFullTest: !mixedTopics[topic] && arrToPick.length === topicSize,
 		// Prevent caching by setting cache headers
 		headers: {
 			'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',

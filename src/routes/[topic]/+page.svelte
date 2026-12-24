@@ -8,6 +8,8 @@
 	import { onMount } from 'svelte';
 	import { topics } from '../topics.js';
 	import IncorrectSources from '$lib/components/IncorrectSources.svelte';
+	import { getSkill } from '$lib/skills/tree';
+	import { PASS_PERCENT, isPass, recordResult } from '$lib/skills/progress';
 
 	let { data } = $props();
 	// svelte-ignore state_referenced_locally
@@ -16,6 +18,8 @@
 		const topic: string = data.topic || '';
 	let incorrectSources = $state<(VideoSource | TextSource)[]>([]);
 	let selections = $state<number[]>(Array(questions.length).fill(-1));
+	// svelte-ignore state_referenced_locally
+		const skill = data.isFullTest ? getSkill(topic) : undefined;
 	let submitted = $state(false);
 	let result = $state<GradeResult | null>(null);
 
@@ -48,6 +52,7 @@
 		if (res.ok) {
 			result = await res.json();
 			incorrectSources = result?.sources || [];
+			if (skill && result) recordResult(topic, result.score, result.total);
 		} else {
 			error = 'Failed to grade quiz';
 		}
@@ -146,6 +151,14 @@
 			<section class="summary card">
 				<h2>Results</h2>
 				<p>You answered {result.score} out of {result.total} correctly.</p>
+				{#if skill}
+					{#if isPass(result.score, result.total)}
+						<p class="skill-result">Skill covered: {skill.name} now glows in your skill tree.</p>
+					{:else}
+						<p class="skill-result">You need {PASS_PERCENT}% to cover this skill.</p>
+					{/if}
+					<a href={resolve('/js/skills')}>See your skill tree</a>
+				{/if}
 			</section>
 		{/if}
 	</main>
@@ -305,6 +318,9 @@
 	}
 	.summary h2 {
 		margin-bottom: 0.25rem;
+	}
+	.skill-result {
+		margin: 0.5rem 0 1rem;
 	}
 	.error {
 		color: #b00020;

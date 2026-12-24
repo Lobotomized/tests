@@ -1,22 +1,7 @@
 <script lang="ts">
-    let { src = $bindable(), goToQuestion = undefined } = $props();
+    import { toYouTubeEmbed } from '$lib/youtube';
 
-    function toYouTubeEmbed(url: string) {
-		try {
-			const u = new URL(url);
-			if (u.hostname.includes('youtube.com')) {
-				const id = u.searchParams.get('v') || '';
-				return id ? `https://www.youtube.com/embed/${id}` : url;
-			}
-			if (u.hostname.includes('youtu.be')) {
-				const id = u.pathname.replace('/', '');
-				return id ? `https://www.youtube.com/embed/${id}` : url;
-			}
-			return url;
-		} catch {
-			return url;
-		}
-	}
+    let { src = $bindable(), goToQuestion = undefined } = $props();
 </script>
 
 <div class="m-3">
