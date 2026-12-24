@@ -32,8 +32,8 @@ async function takeThisTest(page: Page, wrongAnswers: number) {
 	await page.getByRole('link', { name: 'See your skill tree' }).click();
 }
 
-test('19 of 20 lights the skill, and it stays lit after a reload', async ({ page }) => {
-	await takeThisTest(page, 1);
+test('17 of 20 lights the skill, and it stays lit after a reload', async ({ page }) => {
+	await takeThisTest(page, 3);
 	await expect(star(page, '"this" keyword')).toHaveClass(/covered/);
 	await page.reload();
 	await expect(star(page, '"this" keyword')).toHaveClass(/covered/);
@@ -45,9 +45,9 @@ test('a perfect score still shows the materials', async ({ page }) => {
 	await expect(star(page, '"this" keyword')).toHaveClass(/covered/);
 });
 
-test('18 of 20 does not light the skill', async ({ page }) => {
-	await takeThisTest(page, 2);
-	await expect(star(page, '"this" keyword')).toContainText('Best 90%');
+test('16 of 20 does not light the skill', async ({ page }) => {
+	await takeThisTest(page, 4);
+	await expect(star(page, '"this" keyword')).toContainText('Best 80%');
 	await expect(page.locator('a.skill.covered')).toHaveCount(0);
 });
 
