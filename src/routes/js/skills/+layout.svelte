@@ -1,42 +1,35 @@
 <script lang="ts">
-	let { children } = $props();
+	// James McNeill Whistler, "Nocturne in Black and Gold, the Falling Rocket", 1875,
+	// Detroit Institute of Arts (46.309). Public domain. Image from Wikimedia Commons:
+	// https://commons.wikimedia.org/wiki/File:Whistler-Nocturne_in_black_and_gold.jpg
+	import nocturneSmall from '$lib/assets/nocturne-800.webp';
+	import nocturneLarge from '$lib/assets/nocturne-1260.webp';
 
-	// Fixed seed, so the server and the browser draw the same sky.
-	function makeStars(count: number) {
-		let seed = 7;
-		const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-		return Array.from({ length: count }, () => ({
-			x: (next() * 100).toFixed(2),
-			y: (next() * 100).toFixed(2),
-			size: (0.6 + next() ** 4 * 2).toFixed(2),
-			opacity: (0.15 + next() * 0.6).toFixed(2)
-		}));
-	}
-	const stars = makeStars(170);
+	let { children } = $props();
 </script>
 
 <svelte:head>
 	<style>
 		body {
-			background: #060a15;
+			/* The painting covers the whole page, footer included. */
+			position: relative;
+			display: flow-root;
+			background: #111e16;
 		}
 		/* The site footer is drawn for a white page. */
 		.footer a {
-			color: #a9b8d6 !important;
+			color: #d9d3bb !important;
 		}
 	</style>
 </svelte:head>
 
-<div class="sky" aria-hidden="true">
-	{#each stars as star, i (i)}
-		<i
-			style:left="{star.x}%"
-			style:top="{star.y}%"
-			style:width="{star.size}px"
-			style:height="{star.size}px"
-			style:opacity={star.opacity}
-		></i>
-	{/each}
+<div class="painting" aria-hidden="true">
+	<img
+		src={nocturneLarge}
+		srcset="{nocturneSmall} 800w, {nocturneLarge} 1260w"
+		sizes="max(100vw, 700px)"
+		alt=""
+	/>
 </div>
 
 <div class="page">
@@ -44,24 +37,32 @@
 </div>
 
 <style>
-	.sky {
-		position: fixed;
+	.painting {
+		position: absolute;
 		inset: 0;
 		z-index: -1;
-		background:
-			radial-gradient(60% 45% at 68% 30%, rgba(64, 92, 160, 0.38), transparent 70%),
-			radial-gradient(50% 50% at 25% 70%, rgba(38, 104, 122, 0.3), transparent 70%),
-			radial-gradient(35% 30% at 50% 50%, rgba(140, 120, 180, 0.16), transparent 70%), #060a15;
+		overflow: hidden;
 	}
 
-	.sky i {
+	.painting img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 60%;
+	}
+
+	/* Darkens the painting where text sits on it. */
+	.painting::after {
+		content: '';
 		position: absolute;
-		border-radius: 50%;
-		background: #dfe9ff;
+		inset: 0;
+		background:
+			linear-gradient(rgba(12, 21, 15, 0.7), transparent 24%),
+			linear-gradient(transparent 74%, rgba(12, 21, 15, 0.88) 94%), rgba(12, 21, 15, 0.42);
 	}
 
 	.page {
 		min-height: 100vh;
-		color: #dbe4f5;
+		color: #efe8d2;
 	}
 </style>
