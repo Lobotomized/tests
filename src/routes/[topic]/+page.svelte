@@ -151,7 +151,7 @@
 			<section class="summary card">
 				<h2>Results</h2>
 				<p>You answered {result.score} out of {result.total} correctly.</p>
-				{#if skill}
+				{#if skill && data.fromSkillTree}
 					{#if isPass(result.score, result.total)}
 						<p class="skill-result">Skill covered: {skill.name} now glows in your skill tree.</p>
 					{:else}

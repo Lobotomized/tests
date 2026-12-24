@@ -31,10 +31,8 @@ const run = (page: Page) => page.getByRole('button', { name: 'Run', exact: true 
 const outcome = (page: Page, i: number) => page.locator('.outcome').nth(i);
 
 for (const language of ['JavaScript', 'Python'] as const) {
-	test(`${language}: the example passes from the home page`, async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('link', { name: 'Code editor' }).click();
-		await page.getByRole('button', { name: language }).click();
+	test(`${language}: the example passes`, async ({ page }) => {
+		await open(page, language);
 		await run(page);
 		await expect(verdict(page)).toHaveText('1 of 1 tests passed', { timeout: 30_000 });
 	});

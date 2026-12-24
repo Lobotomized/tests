@@ -30,6 +30,8 @@ export function load({ params, url }: { params: { topic: string }; url: URL }) {
 		topic,
 		// Only a test with every question of one topic can cover a skill.
 		isFullTest: !mixedTopics[topic] && arrToPick.length === topicSize,
+		// The skill tree is unlisted: only tests started from it mention it.
+		fromSkillTree: url.searchParams.get('from') === 'skills',
 		// Prevent caching by setting cache headers
 		headers: {
 			'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
