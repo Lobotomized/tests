@@ -17,6 +17,12 @@
 				<span class="link-text">Javascript skill tree</span>
 			</a>
 		</li>
+		<li class="link-item">
+			<a data-sveltekit-preload-data="tap" class="link-card" href={resolve('/code')}>
+				<span class="link-icon skill-icon code-icon">&lt;/&gt;</span>
+				<span class="link-text">Code editor</span>
+			</a>
+		</li>
 	</ul>
 </div>
 
@@ -88,6 +94,11 @@
 		background: #0b1226;
 		color: #ffd98a;
 		font-size: 1.1rem;
+	}
+
+	.code-icon {
+		font-size: 0.75rem;
+		font-weight: 700;
 	}
 
 	.link-text {
