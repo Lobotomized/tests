@@ -13,7 +13,7 @@
 
 	let saved = $state<SkillProgress>();
 	const testUrl = $derived(
-		`${resolve('/[topic]', { topic: skill.topic })}?questionsNumber=${questions.length}`
+		`${resolve('/[topic]', { topic: skill.topic })}?questionsNumber=${questions.length}&from=skills`
 	);
 	const needed = $derived(Math.ceil((questions.length * PASS_PERCENT) / 100));
 

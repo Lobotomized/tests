@@ -47,3 +47,21 @@ test('React is hidden', async ({ page }) => {
 		expect((await page.goto(path))!.status()).toBe(404);
 	}
 });
+
+test('the skill tree and code editor are not linked from the public pages', async ({ page }) => {
+	const hidden = page.locator('a[href*="/skills"], a[href$="/code"]');
+	for (const path of ['/', '/js']) {
+		await page.goto(path);
+		await expect(page.getByText('Javascript', { exact: true })).toBeVisible();
+		await expect(hidden).toHaveCount(0);
+	}
+
+	await page.goto('/jsThis?questionsNumber=20');
+	for (let i = 0; i < 20; i++) {
+		await expect(page.getByText(`Question ${i + 1} of 20`)).toBeVisible();
+		await page.locator('input.option-input').first().check();
+		await page.getByRole('button', { name: i === 19 ? 'Submit Quiz' : 'Next' }).click();
+	}
+	await expect(page.getByRole('heading', { name: 'Results' })).toBeVisible();
+	await expect(hidden).toHaveCount(0);
+});
